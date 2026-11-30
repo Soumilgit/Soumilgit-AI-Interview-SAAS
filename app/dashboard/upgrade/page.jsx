@@ -78,6 +78,36 @@ const Upgrade = () => {
     }
   }, [user]);
 
+  useEffect(() => {
+    if (!subscriptionStatus?.isSubscribed || !subscriptionStatus.expiresAt) return
+    const expiresAt = new Date(subscriptionStatus.expiresAt).getTime()
+    if (!Number.isFinite(expiresAt)) return
+    let timeoutId
+    const refreshAtExpiry = async () => {
+      try {
+        const response = await fetch('/api/subscription', { cache: 'no-store' })
+        if (!response.ok) throw new Error('Unable to verify your plan expiry.')
+        const subscription = await response.json()
+        setSubscriptionStatus(subscription)
+        if (!subscription.isSubscribed) {
+          setPaymentNotice({ type: 'info', message: 'Your plan has expired. Choose a plan below to restore premium access.' })
+        }
+      } catch (error) {
+        setPaymentNotice({ type: 'error', message: error.message || 'Unable to verify your plan expiry.' })
+      }
+    }
+    const scheduleExpiryCheck = () => {
+      const delay = expiresAt - Date.now() + 1000
+      timeoutId = window.setTimeout(
+        delay > 0 ? scheduleExpiryCheck : refreshAtExpiry,
+        Math.max(0, Math.min(delay, 24 * 24 * 60 * 60 * 1000))
+      )
+    }
+    scheduleExpiryCheck()
+
+    return () => window.clearTimeout(timeoutId)
+  }, [subscriptionStatus?.isSubscribed, subscriptionStatus?.expiresAt]);
+
   // Handle escape key to close modal
   useEffect(() => {
     const handleEscapeKey = (event) => {
@@ -329,6 +359,11 @@ Click OK and then refresh the page (F5 or Ctrl+R) to activate your subscription.
               {subscriptionStatus.subscribedAt && (
                 <span className="block text-sm mt-1">
                   Subscribed on {new Date(subscriptionStatus.subscribedAt).toLocaleDateString()}
+                    {subscriptionStatus.expiresAt && (
+                      <span className="block text-sm mt-1">
+                        Plan access ends {new Date(subscriptionStatus.expiresAt).toLocaleDateString()}
+                      </span>
+                    )}
                   {subscriptionStatus.activatedAt && (
                     <span className="block text-xs mt-1 opacity-80">
                       Activated on {new Date(subscriptionStatus.activatedAt).toLocaleDateString()}

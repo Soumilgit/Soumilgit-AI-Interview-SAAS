@@ -7,6 +7,7 @@ An AI-powered interview practice platform for generating role-specific questions
 - Adaptive mock interviews: five baseline questions plus an optional 2-3-question follow-up round, capped at ten.
 - Gemini-powered question generation, audio transcription, 1-10 scoring and actionable feedback.
 - Saved interview history, custom practice sets and attempt-based feedback grouped in blocks of five.
+- Paid users get compact dashboard analytics for completed interviews, answer ratings and recent session scores; monthly and yearly access expires from the verified payment date.
 - Clerk authentication, ownership checks, rate limits, input validation and prompt-injection guardrails.
 - Stripe Monthly/Yearly Payment Links with signed-webhook reconciliation, database-backed subscriptions, and resilient checkout-status handling.
 - Responsive, system-aware light and dark themes; manual choices are scoped to the current browser session.
@@ -28,7 +29,7 @@ graph TD
   I --> J
 ```
 
-Browser code never imports the database client or Gemini key. Protected API routes validate the current Clerk user before reading or writing user-owned data. Stripe verifies completed checkout events through a signed webhook before subscriptions are stored; the Upgrade UI polls that server-owned record, so it activates only verified payments and handles closed checkout windows safely.
+Browser code never imports the database client or Gemini key. Protected API routes validate the current Clerk user before reading or writing user-owned data. Stripe verifies completed checkout events through a signed webhook before subscriptions are stored; subscription access is derived from each verified payment timestamp and plan duration. The Upgrade UI and dashboard analytics use that server-owned access check, so only paid users with an unexpired plan see premium status and analytics.
 
 ## Tech Stack
 
